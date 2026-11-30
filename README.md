@@ -172,7 +172,7 @@ The draft uses the official CPAL 2027 template in anonymous submission mode. The
 ```bibtex
 @misc{grassroute2027,
   title  = {GrassRoute: Online Gradient Routing on the Grassmann Manifold},
-  author = {Anonymous Authors},
+  author = {Xinyuan Song},
   year   = {2027},
   note   = {CPAL 2027 working draft}
 }
