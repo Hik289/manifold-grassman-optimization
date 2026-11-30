@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: If you use this repository, please cite it using the metadata below.
+title: 'GrassRoute: Online Gradient Routing on the Grassmann Manifold'
+type: software
+authors:
+- given-names: Xinyuan
+  family-names: Song
+repository-code: https://github.com/Hik289/manifold-grassman-optimization
