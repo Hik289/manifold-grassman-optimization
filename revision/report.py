@@ -19,7 +19,7 @@ from tasks_extended import TASKS
 
 METHODS=['SGD','AdamW','Fixed','PeriodicSVD','GrassRoute','SubTrackOfficial']
 NAMES={'SGD':'SGD-M','AdamW':'AdamW','Fixed':'Fixed','PeriodicSVD':'Periodic SVD','GrassRoute':'GrassRoute','SubTrackOfficial':'SubTrack++'}
-FIG=ROOT/'paper/figures';FIG.mkdir(parents=True,exist_ok=True)
+FIG=ROOT/'revision/figures';FIG.mkdir(parents=True,exist_ok=True)
 
 
 def label(task):

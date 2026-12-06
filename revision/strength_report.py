@@ -10,7 +10,7 @@ from artifact_io import save_figure
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-FIG = HERE.parent/'paper/figures'
+FIG = HERE/'figures'
 OUT = HERE/'strength_results'
 
 COLORS = {'GrassRoute':'#cf3b36', 'NoMomentum':'#bf8e1b', 'Fixed':'#8a8a8a',
@@ -32,7 +32,7 @@ def bold(value):
 
 
 def generate(completed):
-    FIG.mkdir(exist_ok=True)
+    FIG.mkdir(parents=True, exist_ok=True)
     from core_loss import generate as generate_core_loss
     generate_core_loss()
     metrics = []

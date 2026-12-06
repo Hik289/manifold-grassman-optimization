@@ -12,7 +12,7 @@ from matplotlib.ticker import LogLocator, NullFormatter
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
-FIG=ROOT/'paper/figures'
+FIG=ROOT/'revision/figures'
 COLORS={'GrassRoute':'#cf3b36','AdamW':'#293b52','PeriodicSVD':'#2576ad',
         'PeriodicDiag':'#2576ad','Fixed':'#949494'}
 
@@ -73,7 +73,7 @@ def generate():
                 transform=ax.transAxes,fontsize=10,
                 bbox=dict(boxstyle='square,pad=.25',facecolor='white',edgecolor='#dddddd',alpha=.9))
         rows.append(dict(task=task,metrics=series))
-    FIG.mkdir(exist_ok=True)
+    FIG.mkdir(parents=True,exist_ok=True)
     save_figure(fig,FIG/'fig_core_loss.pdf',bbox_inches='tight')
     save_figure(fig,FIG/'fig_core_loss.png',dpi=240,bbox_inches='tight')
     save_figure(control,FIG/'fig_core_loss_poisson_control.pdf',bbox_inches='tight')

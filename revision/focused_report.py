@@ -4,7 +4,8 @@ import math
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FIG = HERE.parent / 'paper' / 'figures'
+FIG = HERE / 'figures'
+FIG.mkdir(parents=True, exist_ok=True)
 CONDITIONS = ['stationary', 'drift005', 'drift020']
 METHODS = ['SGD', 'AdamW', 'Fixed', 'PeriodicThinSVD', 'GrassRoute']
 GRAPH = ['SGD', 'AdamW', 'Fixed', 'PeriodicDiag', 'GrassRoute', 'SubTrackOfficial']

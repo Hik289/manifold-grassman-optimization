@@ -9,7 +9,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-FIG = ROOT / 'paper/figures'
+FIG = ROOT / 'revision/figures'
+FIG.mkdir(parents=True, exist_ok=True)
 
 
 def sci(x):
@@ -163,7 +164,7 @@ def apply_style():
     # Main-text wide tables; the theory and complete audit remain one column.
     wide = ['strength_tracking_table.tex', 'strength_tracking_ema_table.tex',
             'strength_pinn_table.tex']
-    for path in list(FIG.glob('*.tex')) + list((ROOT / 'paper/sections').glob('*.tex')):
+    for path in FIG.glob('*.tex'):
         text = path.read_text()
         if path.name in wide or path.name == '2_related_work.tex':
             text = text.replace(r'\begin{table}', r'\begin{table*}').replace(r'\end{table}', r'\end{table*}')

@@ -281,7 +281,7 @@ The new curves do not retrace the stored ones step by step, since the earlier im
 
 The repository also keeps experiments that are not part of the paper. On these tasks GrassRoute did not consistently outperform full-state optimizers.
 
-- **Six-task CPU suite** (`revision/new_tasks_suite.py`): image denoising and inpainting on the UCI handwritten digits, Spambase, Adult, SMS Spam and 20 Newsgroups, comparing SGD, AdamW, a fixed basis, periodic SVD, SubTrack++ and GrassRoute under the same nine-candidate selection. The stored summaries are in `revision/newtask_results/`, and `python revision/new_tasks_report.py` redraws their figures and tables into `paper/figures/`. To train the suite again, move the stored results aside first:
+- **Six-task CPU suite** (`revision/new_tasks_suite.py`): image denoising and inpainting on the UCI handwritten digits, Spambase, Adult, SMS Spam and 20 Newsgroups, comparing SGD, AdamW, a fixed basis, periodic SVD, SubTrack++ and GrassRoute under the same nine-candidate selection. The stored summaries are in `revision/newtask_results/`, and `python revision/new_tasks_report.py` redraws their figures and tables into `revision/figures/`. To train the suite again, move the stored results aside first:
 
   ```bash
   mv revision/newtask_results revision/newtask_results_bundled
@@ -307,7 +307,6 @@ examples/                   one-step usage example
 assets/                     README figures and the drawing code of the method diagram
 scripts/                    installer that pins the official SubTrack++
 eda/, archive/              exploratory analyses and earlier code versions
-paper/                      LaTeX source of an earlier draft of the paper
 ```
 
 ## Citation

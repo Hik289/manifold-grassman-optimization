@@ -6,7 +6,8 @@ from pathlib import Path
 import statistics
 
 HERE = Path(__file__).resolve().parent
-FIG = HERE.parent / 'paper' / 'figures'
+FIG = HERE / 'figures'
+FIG.mkdir(parents=True, exist_ok=True)
 ROOT = HERE / 'focused_results'
 SEEDS = [43, 44, 45]
 METHODS = ['SGD', 'AdamW', 'PeriodicDiag', 'GrassRoute']

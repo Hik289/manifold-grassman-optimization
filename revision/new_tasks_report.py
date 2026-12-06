@@ -13,7 +13,8 @@ import numpy as np
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent
 OUT=HERE/'newtask_results'
-FIG=ROOT/'paper/figures'
+FIG=ROOT/'revision/figures'
+FIG.mkdir(parents=True,exist_ok=True)
 TASKS=['image_denoise','image_inpaint','tab_spambase','tab_adult','text_sms','text_20news']
 METHODS=['SGD','AdamW','Fixed','PeriodicThinSVD','GrassRoute','SubTrackOfficial']
 NAMES={'SGD':'SGD-M','AdamW':'AdamW','Fixed':'Fixed','PeriodicThinSVD':'Thin SVD','GrassRoute':'GrassRoute','SubTrackOfficial':'SubTrack++'}
