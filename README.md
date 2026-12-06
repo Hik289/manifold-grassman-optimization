@@ -56,25 +56,25 @@ Z_t = G_tU_t,\qquad G_t^{\perp} = G_t - Z_tU_t^{\top},\qquad \lVert G_t\rVert^2 
 ```math
 \begin{aligned}
 D_t^{\parallel} &= \widehat M_t \oslash \big(\widehat V_t^{\odot 1/2} + \varepsilon_a\big),\\
-s_t &= \operatorname{clip}\Big(\frac{\lVert G_t\rVert}{\lVert G_t^{\perp}\rVert + \varepsilon_r};\ s_{\min},\ s_{\max}\Big),\\
+s_t &= \mathrm{clip}\Big(\frac{\lVert G_t\rVert}{\lVert G_t^{\perp}\rVert + \varepsilon_r};\ s_{\min},\ s_{\max}\Big),\\
 W_{t+1} &= (1-\eta_t\lambda)\,W_t - \eta_t\,D_t^{\parallel}U_t^{\top} - \eta_{\perp,t}\,s_t\,G_t^{\perp}.
 \end{aligned}
 ```
 
-**3. Track the subspace on the Grassmann manifold.** The target is the leading $r$-dimensional eigenspace of the normalized gradient covariance $C_t=\mathbb{E}\big[G_t^\top G_t/(\lVert G_t\rVert^2+\varepsilon_c)\big]$, the minimizer of $\Phi_t(U)=-\tfrac12\operatorname{tr}(U^\top C_tU)$. The direction $Q_t$ is an unbiased estimate of $-\operatorname{grad}\Phi_t(U_t)$ that costs two $m\times d\times r$ products and forms no $d\times d$ matrix; heavy-ball momentum and a QR retraction move the basis.
+**3. Track the subspace on the Grassmann manifold.** The target is the leading $r$-dimensional eigenspace of the normalized gradient covariance $C_t=\mathbb{E}\big[G_t^\top G_t/(\lVert G_t\rVert^2+\varepsilon_c)\big]$, the minimizer of $\Phi_t(U)=-\tfrac12\mathrm{tr}(U^\top C_tU)$. The direction $Q_t$ is an unbiased estimate of $`-\mathrm{grad}\,\Phi_t(U_t)`$ that costs two $m\times d\times r$ products and forms no $d\times d$ matrix; heavy-ball momentum and a QR retraction move the basis.
 
 ```math
 \begin{aligned}
 Q_t &= \frac{G_t^{\top}Z_t - U_t\,(Z_t^{\top}Z_t)}{\lVert G_t\rVert^2 + \varepsilon_c},\\
 H_t &= \mu_H\,(I - U_tU_t^{\top})\,H_{t-1} + (1-\mu_H)\,Q_t,\\
-U_{t+1} &= \operatorname{qf}(U_t + \rho_t H_t).
+U_{t+1} &= \mathrm{qf}(U_t + \rho_t H_t).
 \end{aligned}
 ```
 
 **4. Carry the moments into the new basis.** The orthogonal Procrustes rotation between consecutive bases rotates both moments, so GrassRoute never resets them.
 
 ```math
-R_t = \operatorname{Polar}(U_{t+1}^{\top}U_t),\qquad M_t \leftarrow M_tR_t^{\top},\qquad V_t \leftarrow V_t\,(R_t^{\top})^{\odot 2}.
+R_t = \mathrm{Polar}(U_{t+1}^{\top}U_t),\qquad M_t \leftarrow M_tR_t^{\top},\qquad V_t \leftarrow V_t\,(R_t^{\top})^{\odot 2}.
 ```
 
 **Memory and cost.** Per routed matrix, GrassRoute stores $2mr$ moment entries and $2dr$ entries for $U_t$ and $H_t$, a fraction $r(m+d)/(md)$ of AdamW's state; for a $4096\times4096$ matrix with $r=128$ this is 6.25%. Beyond the projection $G_tU_t$, a step costs two $m\times d\times r$ products, one $d\times r$ QR factorization and one $r\times r$ polar decomposition, whereas a periodic SVD costs $O(md\cdot\min(m,d))$ every $K$ steps.
@@ -85,7 +85,7 @@ The analysis covers the algorithm as implemented and gives every constant explic
 
 | | What we prove |
 | :-- | :-- |
-| **Geometry** | The routing objective $\Phi_C(U)=-\tfrac12\operatorname{tr}(U^\top CU)$ has no spurious minima: every critical point other than the leading eigenspace is a strict saddle. It satisfies a Polyak–Łojasiewicz inequality with constant $2\Delta\cos^2R_0$, where $\Delta$ is the eigengap and $R_0$ bounds the largest principal angle to the target, and it is smooth under the QR retraction with the dimension-free constant $\lambda_1-\lambda_d\le1$. |
+| **Geometry** | The routing objective $\Phi_C(U)=-\tfrac12\mathrm{tr}(U^\top CU)$ has no spurious minima: every critical point other than the leading eigenspace is a strict saddle. It satisfies a Polyak–Łojasiewicz inequality with constant $2\Delta\cos^2R_0$, where $\Delta$ is the eigengap and $R_0$ bounds the largest principal angle to the target, and it is smooth under the QR retraction with the dimension-free constant $\lambda_1-\lambda_d\le1$. |
 | **Tracking** | Let the eigengap stay above $\Delta_0$, the spread be $\Lambda\le1$, the covariance drift by at most $v$ per step, the sampling noise be $\sigma$ and the momentum lag $B$. For a small enough step $\rho$, the excess $h_t=\Phi_t(U_t)-\min\Phi_t$ satisfies $\limsup_{t}\mathbb{E}h_t\le\frac{4\Lambda\rho\sigma^2}{\mu}+\frac{4B^2}{\mu}+\frac{v^2}{\rho^2\mu^2\Delta_0}$ with $\mu=\Delta_0\cos^2R_0$. The three error sources separate, and the best step gives a floor of order $\sigma^{4/3}v^{2/3}$. |
 | **Convergence** | The implemented recursion, with moment transport, bias correction and the norm-matched residual, satisfies $\frac1T\sum_{t}\mathbb{E}\lVert\nabla f(W_t)\rVert^2=O(T^{-1/2})+O(T^{-1}\log T)+O(\varepsilon_r^2)$, the rate of SGD, without an eigengap or an accurate subspace. A projection-only update loses the tail of the gradient covariance beyond its top $r$ eigenvalues at every step; the residual branch removes this floor. |
 | **Generalization** | The stability of the whole optimizer state $(W_t,U_t,M_t,V_t^{\odot1/2},H_t)$ bounds the generalization gap. In a PAC-Bayes bound with anisotropic Gaussian posteriors, the learned subspace costs exactly $\frac m2\frac{(\kappa-1)^2}{\kappa}\lVert\sin\Theta(P_T,P_0)\rVert_F^2$, a multiple of its squared chordal distance to the prior subspace. |
