@@ -9,7 +9,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-2EA44F)](LICENSE)
 [![Cite](https://img.shields.io/badge/Cite-BibTeX-8A63D2)](#citation)
 
-[Overview](#overview) &nbsp;•&nbsp; [Method](#method) &nbsp;•&nbsp; [Theory](#theory) &nbsp;•&nbsp; [Results](#results) &nbsp;•&nbsp; [Quick start](#quick-start) &nbsp;•&nbsp; [Reproducing the paper](#reproducing-the-paper) &nbsp;•&nbsp; [Citation](#citation)
+<p align="center">
+  <a href="#-overview"><b>Overview</b></a> &nbsp;·&nbsp;
+  <a href="#-method"><b>Method</b></a> &nbsp;·&nbsp;
+  <a href="#-theory"><b>Theory</b></a> &nbsp;·&nbsp;
+  <a href="#-results"><b>Results</b></a> &nbsp;·&nbsp;
+  <a href="#-quick-start"><b>Quick start</b></a> &nbsp;·&nbsp;
+  <a href="#-reproducing-the-paper"><b>Reproducing the paper</b></a> &nbsp;·&nbsp;
+  <a href="#-citation"><b>Citation</b></a>
+</p>
 
 </div>
 
@@ -20,7 +28,7 @@
 
 > **TL;DR.** GrassRoute keeps Adam's moments in a small gradient subspace, follows that subspace online on the Grassmann manifold instead of recomputing it by SVD, rotates the moments together with the basis, and still updates every weight in all directions. A routed $m\times d$ matrix stores $2r(m+d)$ optimizer entries instead of AdamW's $2md$.
 
-## Overview
+## 📖 Overview
 
 Adaptive optimizers such as Adam keep a first and a second moment for every trainable entry, so a weight matrix $W\in\mathbb{R}^{m\times d}$ needs $2md$ entries of optimizer state in addition to its weights and gradients. Stochastic gradients, however, concentrate in a low-dimensional subspace that changes slowly during training. Gradient-projection methods such as GaLore therefore keep Adam's statistics only for the projection of the gradient onto a subspace of dimension $r\ll d$, which lowers the moment storage from $2md$ to $2mr$. This raises three questions that existing methods answer separately.
 
@@ -41,7 +49,7 @@ GrassRoute addresses all three questions. It treats the routing subspace as a po
 
 <sub>Riemannian tracking: the subspace moves on Gr(r, d) at every step. No refresh SVD: no SVD of the full gradient is computed after initialization. Residual branch: the gradient outside the subspace enters the same step. Norm-matched residual: that step has the norm of the full gradient. Moments aligned: the stored moments are carried into the new basis.</sub>
 
-## Method
+## 🧩 Method
 
 For every routed weight matrix, GrassRoute keeps a basis $U_t\in\mathbb{R}^{d\times r}$ with orthonormal columns, Adam moments $M_t,V_t\in\mathbb{R}^{m\times r}$ of the routed coordinates, and a tangent momentum $H_t\in\mathbb{R}^{d\times r}$. Biases and matrices too small to route use AdamW. One iteration has four parts.
 
@@ -79,7 +87,7 @@ R_t = \mathrm{Polar}(U_{t+1}^{\top}U_t),\qquad M_t \leftarrow M_tR_t^{\top},\qqu
 
 **Memory and cost.** Per routed matrix, GrassRoute stores $2mr$ moment entries and $2dr$ entries for $U_t$ and $H_t$, a fraction $r(m+d)/(md)$ of AdamW's state. For a $4096\times4096$ matrix with $r=128$, this is 6.25%. Besides the projection $G_tU_t$, a step costs two $m\times d\times r$ products, one $d\times r$ QR factorization and one $r\times r$ polar decomposition, whereas a periodic SVD costs $O(md\cdot\min(m,d))$ every $K$ steps.
 
-## Theory
+## 📐 Theory
 
 The analysis covers the algorithm as implemented and gives every constant explicitly.
 
@@ -95,7 +103,7 @@ The analysis covers the algorithm as implemented and gives every constant explic
 </p>
 <p align="center"><sub><b>Numerical checks of the geometry.</b> (a) Projector distance between the QR retraction and the exponential map against the tangent norm, with the cubic bound. (b) Squared Riemannian gradient, PL bound and Hessian along a rank-one sweep of the principal angle at eigengap Δ = 1. The Hessian is negative in the shaded region, where the PL inequality still holds.</sub></p>
 
-## Results
+## 📊 Results
 
 | Benchmark | GrassRoute |
 | :-- | :-- |
@@ -162,7 +170,7 @@ Physics-informed networks fit PDE residuals whose gradient structure changes as 
 
 Each variant changes one component of GrassRoute. Without tracking, a fixed basis loses between 23 and 59 accuracy points on every graph and stays at the error of a random subspace. It stores exactly as much state as GrassRoute, so the loss comes entirely from where its statistics are kept. Periodic SVD refreshes reach the same mean accuracy, but they need an SVD at every refresh and track the subspace several times less accurately. Removing the tracker momentum raises the tracking error by a quarter to a third. The ablations thus show that tracking provides the accuracy, momentum improves the subspace estimate, and QR replaces the SVD without any loss of accuracy.
 
-## Quick start
+## 🚀 Quick start
 
 ```bash
 git clone https://github.com/Hik289/manifold-grassman-optimization.git
@@ -224,7 +232,7 @@ In the paper's experiments, a weight matrix is routed when it has at least 4 row
 
 The validation search picks `lr` from 0.001, 0.003 and 0.01. With `reset_mode="diagonal"` the second moment is carried as $V\leftarrow V(R^\top)^{\odot2}$, as in the paper. The default `"procrustes"` is the earlier amplitude rotation, kept so that stored runs remain reproducible.
 
-## Reproducing the paper
+## 🧪 Reproducing the paper
 
 Install the experiment dependencies and run every command from the repository root:
 
@@ -295,7 +303,7 @@ The repository also keeps experiments that are not part of the paper. On these t
 
 </details>
 
-## Repository structure
+## 📁 Repository structure
 
 ```text
 experiments/grassroute.py   GrassRoute optimizer: one file that depends only on PyTorch
@@ -309,7 +317,9 @@ scripts/                    installer that pins the official SubTrack++
 eda/, archive/              exploratory analyses and earlier code versions
 ```
 
-## Citation
+<a name="citation"></a>
+
+## 📝 Citation
 
 ```bibtex
 @misc{grassroute2027,
@@ -320,6 +330,6 @@ eda/, archive/              exploratory analyses and earlier code versions
 }
 ```
 
-## License
+## 📜 License
 
 The code is released under the [MIT License](LICENSE). Files from other projects keep their original license notices.
