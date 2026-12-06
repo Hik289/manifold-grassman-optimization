@@ -112,7 +112,7 @@ Each optimizer runs its own tracking rule on Gaussian gradient matrices whose po
 </p>
 <p align="center"><sub><b>Tracking a drifting gradient subspace.</b> Mean tracking error to the known rank-4 target over the last 500 of 2000 steps, against the drift rate, with (a) 16 and (b) 128 gradient rows per step.</sub></p>
 
-With the same step $\rho=3$ in every setting, GrassRoute is the most accurate tracker, 2.4–4.7 times more accurate than the best periodic-SVD schedule, and its error stays nearly flat as the drift grows. A single-batch SVD inherits the noise of one sample and loses the target between refreshes, whereas the tracker averages the noise along its trajectory and follows the drift continuously. Even at the fastest drift, 0.1 radians per step, GrassRoute is 2.4–3.1 times more accurate than an SVD every 5 steps, while an SVD every 25 steps loses the target. Eight times as many gradient rows per step divide the error of GrassRoute by about eight at small drift, as the noise term of the tracking bound predicts.
+With the same step $\rho=3$ in every setting, GrassRoute is the most accurate tracker, 2.4–4.7 times more accurate than the best periodic-SVD schedule, and its error stays nearly flat as the drift grows. No refresh period escapes the trade-off behind this gap: a short period pays for an SVD every few steps and still keeps the noise of one batch, and a long period loses the target between refreshes, whereas the tracker averages the noise along its trajectory and follows the drift continuously. Even at the fastest drift, 0.1 radians per step, GrassRoute is 2.4–3.1 times more accurate than an SVD every 5 steps, while an SVD every 25 steps loses the target. Eight times as many gradient rows per step divide the error of GrassRoute by about eight at small drift, as the noise term of the tracking bound predicts. This accuracy is what the optimizer needs: in these streams the target also maximizes the gradient energy that the routed coordinates $Z_t=G_tU_t$ capture, so a more accurate tracker leaves more of the gradient to Adam and less to the residual branch.
 
 ### Choosing the tracking step
 
@@ -121,7 +121,7 @@ With the same step $\rho=3$ in every setting, GrassRoute is the most accurate tr
 </p>
 <p align="center"><sub><b>Choosing the tracking step.</b> Mean squared sine error of online QR tracking with the raw covariance and without momentum, against the step ρ, at eigengap (a) 0.05, (b) 0.2 and (c) 0.5. Stars mark the best step for each drift; dashed lines give an SVD every 25 steps.</sub></p>
 
-The tracking bound predicts the trade-off: a static target favors a small step, because the noise term grows with $\rho$, and a fast drift favors a large one, because the drift term decays as $\rho^{-2}$. Once the step matches the drift, online tracking beats a periodic SVD at every drift and eigengap. The gap is widest when the eigengap is small: one batch then cannot resolve the subspace, and the SVD stays near 50% error at every drift, whereas the tracker reaches between 0.5% and 17%. In practice the step needs little tuning: $\rho=3$ is used in every tracking condition above and is selected by validation on all three citation graphs.
+The tracking bound predicts the trade-off: a static target favors a small step, because the noise term grows with $\rho$, and a fast drift favors a large one, because the drift term decays as $\rho^{-2}$. Once the step matches the drift, online tracking beats a periodic SVD at every drift and eigengap. The gap is widest when the eigengap is small: one batch then cannot resolve the subspace, and the SVD stays near 50% error at every drift, whereas the tracker reaches between 0.5% and 17%. The step needs little tuning, because the noise and drift terms of the bound are forgiving: within a factor of two of the best step, their sum grows by at most two thirds. GrassRoute uses $\rho=3$ in every tracking condition above, and validation selects the same value on all three citation graphs.
 
 ### Node classification
 
@@ -132,13 +132,14 @@ We train two-layer GraphSAGE networks on Cora, CiteSeer and PubMed with the publ
 | AdamW | 77.5 | 67.4 | 74.8 | 78.5 | 100% |
 | SubTrack++ | 77.3 | 64.9 | 76.2 | 78.6 | 8–21% |
 | **GrassRoute** | **78.6** | **68.4** | **76.6** | **80.3** | **7–9%** |
+| *Gain over AdamW* | *+1.1* | *+1.0* | *+1.8* | *+1.8* | |
 
 <p align="center">
-  <img src="assets/planetoid_memory.png" width="56%" alt="Accuracy change against optimizer state, both relative to AdamW, for GrassRoute, SubTrack++ and AdamW on Cora, CiteSeer and PubMed.">
+  <img src="assets/planetoid_memory.png" width="64%" alt="Paired bar charts: test-accuracy change relative to AdamW and optimizer state as a share of AdamW, for SubTrack++ and GrassRoute on Cora, CiteSeer and PubMed.">
 </p>
-<p align="center"><sub><b>Accuracy against memory on Planetoid</b> (GraphSAGE). Accuracy change and optimizer state, both relative to AdamW (dashed line); the band marks at most 10% of AdamW's state.</sub></p>
+<p align="center"><sub><b>Accuracy and memory on Planetoid</b> (GraphSAGE). (a) Test-accuracy change and (b) persistent optimizer state of SubTrack++ and GrassRoute, both relative to AdamW.</sub></p>
 
-GrassRoute is the most accurate of the three adaptive optimizers in all four settings, 1.0 to 1.8 points above AdamW, and it stores less optimizer state than both, under a tenth of AdamW's and less than SubTrack++ on every graph. The residual branch is what makes this possible: the full gradient still reaches every weight, while adaptive statistics are kept only in the subspace where the gradient energy concentrates.
+GrassRoute is the most accurate of the three adaptive optimizers in all four settings, 1.0 to 1.8 points above AdamW, and it stores less optimizer state than both, under a tenth of AdamW's. SubTrack++, which also tracks a subspace on the Grassmann manifold, loses 0.2 and 2.5 points on Cora and CiteSeer and stores up to 21% of AdamW's state, whereas GrassRoute improves on AdamW on every graph. The saving is large because the first layer, which maps between 500 and 3703 input features to 128 hidden units, holds almost all of AdamW's state, and GrassRoute keeps statistics for only $r=8$ of its input directions. Accuracy does not suffer, because the residual branch still sends the full gradient to every weight, while adaptive statistics are kept only in the subspace where the gradient energy concentrates.
 
 ### Physics-informed network
 
@@ -147,7 +148,7 @@ GrassRoute is the most accurate of the three adaptive optimizers in all four set
 </p>
 <p align="center"><sub><b>Burgers PINN training.</b> Training objective (PDE residual plus initial condition) over 2000 epochs; faint lines are per-epoch values and solid lines 25-epoch trailing means.</sub></p>
 
-Physics-informed networks fit PDE residuals whose gradient structure changes as the solution forms, a natural setting for online tracking. On the Burgers PINN, the loss of GrassRoute falls below that of AdamW early in training and stays below it. GrassRoute ends with the lowest loss of the three methods, 4.6 times below AdamW and 1.5 times below periodic SVD, while storing 84% less optimizer state than AdamW. These runs use an earlier implementation of GrassRoute with a different second-moment transport ([details](#burgers-pinn)).
+Physics-informed networks fit PDE residuals whose gradient structure changes as the solution forms, a natural setting for online tracking. On the Burgers PINN, the smoothed loss of GrassRoute is below that of AdamW for 88% of the run and at every epoch after the 805th, and below that of periodic SVD over the last quarter of training. GrassRoute ends with the lowest loss of the three methods, 4.6 times below AdamW and 1.5 times below periodic SVD, while storing 84% less optimizer state than AdamW. The PINN gradient concentrates in a few directions that rotate as the solution sharpens, and its noise comes from the collocation points, which are resampled at every step: a subspace that follows these directions and averages the noise over many steps serves Adam better than one recomputed from the points of a single step. These runs use an earlier implementation of GrassRoute with a different second-moment transport ([details](#burgers-pinn)).
 
 ### Ablations
 
@@ -159,7 +160,7 @@ Physics-informed networks fit PDE residuals whose gradient structure changes as 
 
 <sub>Tracking error is the ratio to GrassRoute over the conditions of the tracking figure; graph accuracy is the mean over the four settings of the node-classification table.</sub>
 
-Each variant changes one component of GrassRoute. Without tracking, a fixed basis loses between 23 and 59 accuracy points on every graph and stays at the error of a random subspace. Periodic SVD refreshes reach the same mean accuracy, but they need an SVD at every refresh and track the subspace several times less accurately. Removing the tracker momentum raises the tracking error by a quarter to a third. Tracking supplies the accuracy, momentum sharpens the subspace, and QR replaces the SVD at no loss of accuracy.
+Each variant changes one component of GrassRoute. Without tracking, a fixed basis loses between 23 and 59 accuracy points on every graph and stays at the error of a random subspace. It stores exactly as much state as GrassRoute, so what decides the accuracy is where the statistics are kept, not how many. Periodic SVD refreshes reach the same mean accuracy, but they need an SVD at every refresh and track the subspace several times less accurately. Removing the tracker momentum raises the tracking error by a quarter to a third. Tracking supplies the accuracy, momentum sharpens the subspace, and QR replaces the SVD at no loss of accuracy.
 
 ## Quick start
 
