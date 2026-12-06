@@ -55,7 +55,7 @@ Z_t = G_tU_t,\qquad G_t^{\perp} = G_t - Z_tU_t^{\top},\qquad \lVert G_t\rVert^2 
 
 ```math
 \begin{aligned}
-D_t^{\parallel} &= \widehat M_t \oslash \big(\widehat V_t^{\odot 1/2} + \varepsilon_a\big),\\
+D_t^{\parallel} &= \widehat M_t \oslash \big((\widehat V_t)^{\odot 1/2} + \varepsilon_a\big),\\
 s_t &= \mathrm{clip}\Big(\frac{\lVert G_t\rVert}{\lVert G_t^{\perp}\rVert + \varepsilon_r};\ s_{\min},\ s_{\max}\Big),\\
 W_{t+1} &= (1-\eta_t\lambda)\,W_t - \eta_t\,D_t^{\parallel}U_t^{\top} - \eta_{\perp,t}\,s_t\,G_t^{\perp}.
 \end{aligned}
