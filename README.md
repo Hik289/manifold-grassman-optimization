@@ -22,13 +22,13 @@
 
 ## Overview
 
-Adaptive optimizers such as Adam keep a first and a second moment for every trainable entry, so a weight matrix $W\in\mathbb{R}^{m\times d}$ carries $2md$ numbers of optimizer state on top of its weights and gradients. Stochastic gradients, however, concentrate in a low-dimensional subspace that changes slowly during training. Gradient-projection methods such as GaLore therefore keep Adam's statistics only for the projection of the gradient onto a subspace of dimension $r\ll d$, which lowers the moment storage from $2md$ to $2mr$. This raises three questions that existing methods answer separately.
+Adaptive optimizers such as Adam keep a first and a second moment for every trainable entry, so a weight matrix $W\in\mathbb{R}^{m\times d}$ needs $2md$ entries of optimizer state in addition to its weights and gradients. Stochastic gradients, however, concentrate in a low-dimensional subspace that changes slowly during training. Gradient-projection methods such as GaLore therefore keep Adam's statistics only for the projection of the gradient onto a subspace of dimension $r\ll d$, which lowers the moment storage from $2md$ to $2mr$. This raises three questions that existing methods answer separately.
 
-- **How should the subspace move?** An SVD of one mini-batch inherits the noise of that sample, and the basis is stale between refreshes.
+- **How should the subspace move?** An SVD of one mini-batch carries the noise of that sample, and the basis is stale between refreshes.
 - **What happens to the gradient outside the subspace?** Discarding it loses, at every step, the gradient energy outside the top $r$ directions.
-- **Do the moments stay meaningful?** Adam's moments live in the coordinates of the current basis, and diagonal preconditioning is not invariant under a change of basis, so statistics accumulated before a subspace update are misaligned after it.
+- **Do the moments stay meaningful?** Adam's moments are stored in the coordinates of the current basis, and diagonal preconditioning is not invariant under a change of basis, so statistics accumulated before a subspace update are misaligned after it.
 
-GrassRoute answers the three questions together. It treats the routing subspace as a point on the Grassmann manifold $\mathrm{Gr}(r,d)$ and tracks the leading eigenspace of the normalized gradient covariance online, with a stochastic Riemannian step, heavy-ball momentum and a QR retraction. An orthogonal Procrustes rotation carries Adam's moments across basis changes, and the residual gradient receives a stateless step with the norm of the full gradient. Every weight is therefore updated in all directions, and no SVD is ever computed.
+GrassRoute addresses all three questions. It treats the routing subspace as a point on the Grassmann manifold $\mathrm{Gr}(r,d)$ and tracks the leading eigenspace of the normalized gradient covariance online, with a stochastic Riemannian step, heavy-ball momentum and a QR retraction. An orthogonal Procrustes rotation carries Adam's moments across basis changes, and the residual gradient receives a stateless step with the norm of the full gradient. Every weight is therefore updated in all directions, and no SVD is computed.
 
 | Method | Riemannian tracking | No refresh SVD | Residual branch | Norm-matched residual | Moments aligned |
 | :-- | :-: | :-: | :-: | :-: | :-: |
@@ -61,7 +61,7 @@ W_{t+1} &= (1-\eta_t\lambda)\,W_t - \eta_t\,D_t^{\parallel}U_t^{\top} - \eta_{\p
 \end{aligned}
 ```
 
-**3. Track the subspace on the Grassmann manifold.** The target is the leading $r$-dimensional eigenspace of the normalized gradient covariance $C_t=\mathbb{E}\big[G_t^\top G_t/(\lVert G_t\rVert^2+\varepsilon_c)\big]$, the minimizer of $\Phi_t(U)=-\tfrac12\mathrm{tr}(U^\top C_tU)$. The direction $Q_t$ is an unbiased estimate of $`-\mathrm{grad}\,\Phi_t(U_t)`$ that costs two $m\times d\times r$ products and forms no $d\times d$ matrix; heavy-ball momentum and a QR retraction move the basis.
+**3. Track the subspace on the Grassmann manifold.** The target is the leading $r$-dimensional eigenspace of the normalized gradient covariance $C_t=\mathbb{E}\big[G_t^\top G_t/(\lVert G_t\rVert^2+\varepsilon_c)\big]$, the minimizer of $\Phi_t(U)=-\tfrac12\mathrm{tr}(U^\top C_tU)$. The direction $Q_t$ is an unbiased estimate of $`-\mathrm{grad}\,\Phi_t(U_t)`$ that costs two $m\times d\times r$ products and forms no $d\times d$ matrix. Heavy-ball momentum and a QR retraction move the basis.
 
 ```math
 \begin{aligned}
@@ -77,7 +77,7 @@ U_{t+1} &= \mathrm{qf}(U_t + \rho_t H_t).
 R_t = \mathrm{Polar}(U_{t+1}^{\top}U_t),\qquad M_t \leftarrow M_tR_t^{\top},\qquad V_t \leftarrow V_t\,(R_t^{\top})^{\odot 2}.
 ```
 
-**Memory and cost.** Per routed matrix, GrassRoute stores $2mr$ moment entries and $2dr$ entries for $U_t$ and $H_t$, a fraction $r(m+d)/(md)$ of AdamW's state; for a $4096\times4096$ matrix with $r=128$ this is 6.25%. Beyond the projection $G_tU_t$, a step costs two $m\times d\times r$ products, one $d\times r$ QR factorization and one $r\times r$ polar decomposition, whereas a periodic SVD costs $O(md\cdot\min(m,d))$ every $K$ steps.
+**Memory and cost.** Per routed matrix, GrassRoute stores $2mr$ moment entries and $2dr$ entries for $U_t$ and $H_t$, a fraction $r(m+d)/(md)$ of AdamW's state. For a $4096\times4096$ matrix with $r=128$, this is 6.25%. Besides the projection $G_tU_t$, a step costs two $m\times d\times r$ products, one $d\times r$ QR factorization and one $r\times r$ polar decomposition, whereas a periodic SVD costs $O(md\cdot\min(m,d))$ every $K$ steps.
 
 ## Theory
 
@@ -85,10 +85,10 @@ The analysis covers the algorithm as implemented and gives every constant explic
 
 | | What we prove |
 | :-- | :-- |
-| **Geometry** | The routing objective $\Phi_C(U)=-\tfrac12\mathrm{tr}(U^\top CU)$ has no spurious minima: every critical point other than the leading eigenspace is a strict saddle. It satisfies a Polyak–Łojasiewicz inequality with constant $2\Delta\cos^2R_0$, where $\Delta$ is the eigengap and $R_0$ bounds the largest principal angle to the target, and it is smooth under the QR retraction with the dimension-free constant $\lambda_1-\lambda_d\le1$. |
-| **Tracking** | Let the eigengap stay above $\Delta_0$, the spread be $\Lambda\le1$, the covariance drift by at most $v$ per step, the sampling noise be $\sigma$ and the momentum lag $B$. For a small enough step $\rho$, the excess $h_t=\Phi_t(U_t)-\min\Phi_t$ satisfies $\limsup_{t}\mathbb{E}h_t\le\frac{4\Lambda\rho\sigma^2}{\mu}+\frac{4B^2}{\mu}+\frac{v^2}{\rho^2\mu^2\Delta_0}$ with $\mu=\Delta_0\cos^2R_0$. The three error sources separate, and the best step gives a floor of order $\sigma^{4/3}v^{2/3}$. |
-| **Convergence** | The implemented recursion, with moment transport, bias correction and the norm-matched residual, satisfies $\frac1T\sum_{t}\mathbb{E}\lVert\nabla f(W_t)\rVert^2=O(T^{-1/2})+O(T^{-1}\log T)+O(\varepsilon_r^2)$, the rate of SGD, without an eigengap or an accurate subspace. A projection-only update loses the tail of the gradient covariance beyond its top $r$ eigenvalues at every step; the residual branch removes this floor. |
-| **Generalization** | The stability of the whole optimizer state $(W_t,U_t,M_t,V_t^{\odot1/2},H_t)$ bounds the generalization gap. In a PAC-Bayes bound with anisotropic Gaussian posteriors, the learned subspace costs exactly $\frac m2\frac{(\kappa-1)^2}{\kappa}\lVert\sin\Theta(P_T,P_0)\rVert_F^2$, a multiple of its squared chordal distance to the prior subspace. |
+| **Geometry** | The routing objective $\Phi_C(U)=-\tfrac12\mathrm{tr}(U^\top CU)$ has no spurious minima, and every critical point other than the leading eigenspace is a strict saddle. It satisfies a Polyak–Łojasiewicz inequality with constant $2\Delta\cos^2R_0$, where $\Delta$ is the eigengap and $R_0$ bounds the largest principal angle to the target, and it is smooth under the QR retraction with the dimension-free constant $\lambda_1-\lambda_d\le1$. |
+| **Tracking** | Let the eigengap stay above $\Delta_0$, the spread be $\Lambda\le1$, the covariance drift by at most $v$ per step, the sampling noise be $\sigma$ and the momentum lag $B$. For a small enough step $\rho$, the excess $h_t=\Phi_t(U_t)-\min\Phi_t$ satisfies $\limsup_{t}\mathbb{E}h_t\le\frac{4\Lambda\rho\sigma^2}{\mu}+\frac{4B^2}{\mu}+\frac{v^2}{\rho^2\mu^2\Delta_0}$ with $\mu=\Delta_0\cos^2R_0$. The bound has one term per error source, and the best step gives a floor of order $\sigma^{4/3}v^{2/3}$. |
+| **Convergence** | The implemented recursion, with moment transport, bias correction and the norm-matched residual, satisfies $\frac1T\sum_{t}\mathbb{E}\lVert\nabla f(W_t)\rVert^2=O(T^{-1/2})+O(T^{-1}\log T)+O(\varepsilon_r^2)$, the rate of SGD, without an eigengap or an accurate subspace. A projection-only update loses the tail of the gradient covariance beyond its top $r$ eigenvalues at every step, and the residual branch removes this floor. |
+| **Generalization** | The stability of the whole optimizer state $(W_t,U_t,M_t,V_t^{\odot1/2},H_t)$ bounds the generalization gap. In a PAC-Bayes bound with anisotropic Gaussian posteriors, the cost of the learned subspace is exactly $\frac m2\frac{(\kappa-1)^2}{\kappa}\lVert\sin\Theta(P_T,P_0)\rVert_F^2$, a multiple of its squared chordal distance to the prior subspace. |
 
 <p align="center">
   <img src="assets/geometry_checks.png" width="62%" alt="Left: projector distance between the QR retraction and the exponential map against the tangent norm, below the cubic bound. Right: squared Riemannian gradient, PL bound and Hessian against the principal angle.">
@@ -112,7 +112,7 @@ Each optimizer runs its own tracking rule on Gaussian gradient matrices whose po
 </p>
 <p align="center"><sub><b>Tracking a drifting gradient subspace.</b> Mean tracking error to the known rank-4 target over the last 500 of 2000 steps, against the drift rate, with (a) 16 and (b) 128 gradient rows per step.</sub></p>
 
-With the same step $\rho=3$ in every setting, GrassRoute is the most accurate tracker, 2.4–4.7 times more accurate than the best periodic-SVD schedule, and its error stays nearly flat as the drift grows. No refresh period escapes the trade-off behind this gap: a short period pays for an SVD every few steps and still keeps the noise of one batch, and a long period loses the target between refreshes, whereas the tracker averages the noise along its trajectory and follows the drift continuously. Even at the fastest drift, 0.1 radians per step, GrassRoute is 2.4–3.1 times more accurate than an SVD every 5 steps, while an SVD every 25 steps loses the target. Eight times as many gradient rows per step divide the error of GrassRoute by about eight at small drift, as the noise term of the tracking bound predicts. This accuracy is what the optimizer needs: in these streams the target also maximizes the gradient energy that the routed coordinates $Z_t=G_tU_t$ capture, so a more accurate tracker leaves more of the gradient to Adam and less to the residual branch.
+With the same step $\rho=3$ in every setting, GrassRoute is the most accurate tracker, 2.4–4.7 times more accurate than the best periodic-SVD schedule, and its error stays nearly flat as the drift grows. No refresh period can avoid the trade-off behind this gap. A short period pays for an SVD every few steps and still keeps the noise of one batch, and a long period loses the target between refreshes, whereas the tracker averages the noise along its trajectory and follows the drift continuously. Even at the fastest drift, 0.1 radians per step, GrassRoute is 2.4–3.1 times more accurate than an SVD every 5 steps, while an SVD every 25 steps loses the target. Eight times as many gradient rows per step divide the error of GrassRoute by about eight at small drift, as the noise term of the tracking bound predicts. This accuracy matters for the optimizer, because in these streams the target also maximizes the gradient energy captured by the routed coordinates $Z_t=G_tU_t$. A more accurate tracker thus leaves more of the gradient to Adam and less to the residual branch.
 
 ### Choosing the tracking step
 
@@ -121,11 +121,11 @@ With the same step $\rho=3$ in every setting, GrassRoute is the most accurate tr
 </p>
 <p align="center"><sub><b>Choosing the tracking step.</b> Mean squared sine error of online QR tracking with the raw covariance and without momentum, against the step ρ, at eigengap (a) 0.05, (b) 0.2 and (c) 0.5. Stars mark the best step for each drift; dashed lines give an SVD every 25 steps.</sub></p>
 
-The tracking bound predicts the trade-off: a static target favors a small step, because the noise term grows with $\rho$, and a fast drift favors a large one, because the drift term decays as $\rho^{-2}$. Once the step matches the drift, online tracking beats a periodic SVD at every drift and eigengap. The gap is widest when the eigengap is small: one batch then cannot resolve the subspace, and the SVD stays near 50% error at every drift, whereas the tracker reaches between 0.5% and 17%. The step needs little tuning, because the noise and drift terms of the bound are forgiving: within a factor of two of the best step, their sum grows by at most two thirds. GrassRoute uses $\rho=3$ in every tracking condition above, and validation selects the same value on all three citation graphs.
+The tracking bound predicts the trade-off. A static target favors a small step, because the noise term grows with $\rho$, and a fast drift favors a large step, because the drift term decays as $\rho^{-2}$. Once the step matches the drift, online tracking beats a periodic SVD at every drift and eigengap. The gap is widest when the eigengap is small. One batch then cannot resolve the subspace, and the SVD stays near 50% error at every drift, whereas the tracker reaches between 0.5% and 17%. The step needs little tuning. Within a factor of two of the best step, the sum of the noise and drift terms of the bound grows by at most two thirds. GrassRoute uses $\rho=3$ in every tracking condition above, and validation selects the same value on all three citation graphs.
 
 ### Node classification
 
-We train two-layer GraphSAGE networks on Cora, CiteSeer and PubMed with the public Planetoid splits and full-graph updates, and a two-layer GCN on Cora. Every optimizer receives nine 100-epoch validation candidates; the selected configuration is retrained for 1000 epochs and tested once. Optimizer state counts every stored entry.
+We train two-layer GraphSAGE networks on Cora, CiteSeer and PubMed with the public Planetoid splits and full-graph updates, and a two-layer GCN on Cora. For every optimizer, the best of nine 100-epoch validation candidates is retrained for 1000 epochs and tested once. Optimizer state counts every stored entry.
 
 | Optimizer | Cora | CiteSeer | PubMed | Cora (GCN) | Optimizer state |
 | :-- | :-: | :-: | :-: | :-: | :-: |
@@ -139,7 +139,7 @@ We train two-layer GraphSAGE networks on Cora, CiteSeer and PubMed with the publ
 </p>
 <p align="center"><sub><b>Accuracy and memory on Planetoid</b> (GraphSAGE). (a) Test-accuracy change and (b) persistent optimizer state of SubTrack++ and GrassRoute, both relative to AdamW.</sub></p>
 
-GrassRoute is the most accurate of the three adaptive optimizers in all four settings, 1.0 to 1.8 points above AdamW, and it stores less optimizer state than both, under a tenth of AdamW's. SubTrack++, which also tracks a subspace on the Grassmann manifold, loses 0.2 and 2.5 points on Cora and CiteSeer and stores up to 21% of AdamW's state, whereas GrassRoute improves on AdamW on every graph. The saving is large because the first layer, which maps between 500 and 3703 input features to 128 hidden units, holds almost all of AdamW's state, and GrassRoute keeps statistics for only $r=8$ of its input directions. Accuracy does not suffer, because the residual branch still sends the full gradient to every weight, while adaptive statistics are kept only in the subspace where the gradient energy concentrates.
+GrassRoute is the most accurate of the three adaptive optimizers in all four settings, 1.0 to 1.8 points above AdamW, and it stores less optimizer state than both, under a tenth of AdamW's. SubTrack++, which also tracks a subspace on the Grassmann manifold, is 0.2 and 2.5 points below AdamW on Cora and CiteSeer and stores up to 21% of AdamW's state, whereas GrassRoute improves on AdamW on every graph. The saving is large because the first layer, which maps between 500 and 3703 input features to 128 hidden units, holds almost all of AdamW's state, and GrassRoute keeps statistics for only $r=8$ of its input directions. Accuracy does not suffer, because the residual branch still applies the full gradient to every weight, and adaptive statistics are kept only in the subspace where the gradient energy concentrates.
 
 ### Physics-informed network
 
@@ -148,7 +148,7 @@ GrassRoute is the most accurate of the three adaptive optimizers in all four set
 </p>
 <p align="center"><sub><b>Burgers PINN training.</b> Training objective (PDE residual plus initial condition) over 2000 epochs; faint lines are per-epoch values and solid lines 25-epoch trailing means.</sub></p>
 
-Physics-informed networks fit PDE residuals whose gradient structure changes as the solution forms, a natural setting for online tracking. On the Burgers PINN, the smoothed loss of GrassRoute is below that of AdamW for 88% of the run and at every epoch after the 805th, and below that of periodic SVD over the last quarter of training. GrassRoute ends with the lowest loss of the three methods, 4.6 times below AdamW and 1.5 times below periodic SVD, while storing 84% less optimizer state than AdamW. The PINN gradient concentrates in a few directions that rotate as the solution sharpens, and its noise comes from the collocation points, which are resampled at every step: a subspace that follows these directions and averages the noise over many steps serves Adam better than one recomputed from the points of a single step. These runs use an earlier implementation of GrassRoute with a different second-moment transport ([details](#burgers-pinn)).
+Physics-informed networks fit PDE residuals whose gradient structure changes as the solution forms, so they are a natural test for online tracking. On the Burgers PINN, the smoothed loss of GrassRoute is below that of AdamW for 88% of the run and at every epoch after the 805th, and below that of periodic SVD over the last quarter of training. GrassRoute ends with the lowest loss of the three methods, 4.6 times below AdamW and 1.5 times below periodic SVD, while storing 84% less optimizer state than AdamW. The PINN gradient concentrates in a few directions that rotate as the solution sharpens, and its noise comes from the collocation points, which are resampled at every step. A subspace that follows these directions and averages the noise over many steps helps Adam more than one recomputed from the points of a single step. These runs use an earlier implementation of GrassRoute with a different second-moment transport ([details](#burgers-pinn)).
 
 ### Ablations
 
@@ -160,7 +160,7 @@ Physics-informed networks fit PDE residuals whose gradient structure changes as 
 
 <sub>Tracking error is the ratio to GrassRoute over the conditions of the tracking figure; graph accuracy is the mean over the four settings of the node-classification table.</sub>
 
-Each variant changes one component of GrassRoute. Without tracking, a fixed basis loses between 23 and 59 accuracy points on every graph and stays at the error of a random subspace. It stores exactly as much state as GrassRoute, so what decides the accuracy is where the statistics are kept, not how many. Periodic SVD refreshes reach the same mean accuracy, but they need an SVD at every refresh and track the subspace several times less accurately. Removing the tracker momentum raises the tracking error by a quarter to a third. Tracking supplies the accuracy, momentum sharpens the subspace, and QR replaces the SVD at no loss of accuracy.
+Each variant changes one component of GrassRoute. Without tracking, a fixed basis loses between 23 and 59 accuracy points on every graph and stays at the error of a random subspace. It stores exactly as much state as GrassRoute, so the loss comes entirely from where its statistics are kept. Periodic SVD refreshes reach the same mean accuracy, but they need an SVD at every refresh and track the subspace several times less accurately. Removing the tracker momentum raises the tracking error by a quarter to a third. The ablations thus show that tracking provides the accuracy, momentum improves the subspace estimate, and QR replaces the SVD without any loss of accuracy.
 
 ## Quick start
 
@@ -206,7 +206,7 @@ for inputs, targets in loader:
 print(optimizer.state_memory_bytes(), "bytes of optimizer state")
 ```
 
-In the paper's experiments, a weight matrix is routed when it has at least 4 rows and between 8 and 6000 input entries per row, with rank $\min(8,\lfloor m/2\rfloor)$; all other tensors use AdamW (`groups` in [`revision/suite.py`](revision/suite.py)). Learning-rate schedulers in `torch.optim.lr_scheduler` change only `lr`, so scale `lr_perp` together with it, as the experiment scripts do.
+In the paper's experiments, a weight matrix is routed when it has at least 4 rows and between 8 and 6000 input entries per row, with rank $\min(8,\lfloor m/2\rfloor)$. All other tensors use AdamW (`groups` in [`revision/suite.py`](revision/suite.py)). Learning-rate schedulers in `torch.optim.lr_scheduler` change only `lr`, so scale `lr_perp` together with it, as the experiment scripts do.
 
 | Argument | Meaning | Default | Paper |
 | :-- | :-- | :-: | :-: |
@@ -222,7 +222,7 @@ In the paper's experiments, a weight matrix is routed when it has at least 4 row
 | `reset_mode` | second-moment transport | `"procrustes"` | `"diagonal"` |
 | `fallback` | optimizer of the groups with `routed=False` | `"adamw"` | `"adamw"` |
 
-The validation search picks `lr` from 0.001, 0.003 and 0.01. With `reset_mode="diagonal"` the second moment is carried as $V\leftarrow V(R^\top)^{\odot2}$, as in the paper; the default `"procrustes"` is the earlier amplitude rotation, kept so that stored runs remain reproducible.
+The validation search picks `lr` from 0.001, 0.003 and 0.01. With `reset_mode="diagonal"` the second moment is carried as $V\leftarrow V(R^\top)^{\odot2}$, as in the paper. The default `"procrustes"` is the earlier amplitude rotation, kept so that stored runs remain reproducible.
 
 ## Reproducing the paper
 
@@ -259,11 +259,11 @@ python revision/start_strength_graph.py   # one background CPU worker per graph
 python revision/focused_cora_gcn.py
 ```
 
-PyTorch Geometric downloads the Planetoid graphs into `data/` (set `GR_DATA_ROOT` to use another directory). For every graph, the search trains six optimizers (SGD, AdamW, SubTrack++, a fixed basis, periodic SVD and GrassRoute), each with nine 100-epoch validation candidates and a 1000-epoch retraining of the selected one. A numerically invalid candidate counts as a failure; if a search stops on one, `python revision/strength_graph_rescue.py --tasks graph_pubmed` resumes it with the next candidate in validation order.
+PyTorch Geometric downloads the Planetoid graphs into `data/` (set `GR_DATA_ROOT` to use another directory). For every graph, the search trains six optimizers (SGD, AdamW, SubTrack++, a fixed basis, periodic SVD and GrassRoute), each with nine 100-epoch validation candidates and a 1000-epoch retraining of the selected one. A numerically invalid candidate counts as a failure. If a search stops on one, `python revision/strength_graph_rescue.py --tasks graph_pubmed` resumes it with the next candidate in validation order.
 
 ### Burgers PINN
 
-The Burgers figure is drawn from three stored runs in `hpc_archive/experiments/runs/` (`B2` AdamW, `B4` periodic SVD, `B5` GrassRoute). They come from an earlier implementation whose second-moment transport rotates amplitudes, $V\leftarrow(V^{\odot1/2}R^\top)^{\odot2}$; the optimizer keeps this transport as `reset_mode="procrustes"`. The same three optimizers can be trained again with the current code and the stored settings, in about a minute each:
+The Burgers figure is drawn from three stored runs in `hpc_archive/experiments/runs/` (`B2` AdamW, `B4` periodic SVD, `B5` GrassRoute). They come from an earlier implementation whose second-moment transport rotates amplitudes, $V\leftarrow(V^{\odot1/2}R^\top)^{\odot2}$, and the optimizer keeps this transport as `reset_mode="procrustes"`. The same three optimizers can be trained again with the current code and the stored settings, in about a minute each:
 
 ```bash
 for b in B2 B4 B5; do  # AdamW, periodic SVD, GrassRoute
@@ -272,7 +272,7 @@ for b in B2 B4 B5; do  # AdamW, periodic SVD, GrassRoute
 done
 ```
 
-The new curves do not retrace the stored ones step by step, since the earlier implementation differs in details and the loss spikes amplify small numerical differences, but in our CPU rerun GrassRoute again ends with the lowest training loss of the three.
+The new curves do not retrace the stored ones step by step, because the earlier implementation differs in details and the loss spikes amplify small numerical differences. In our CPU rerun, GrassRoute again ends with the lowest training loss of the three.
 
 <details>
 <summary><b>Other experiments in this repository</b></summary>
