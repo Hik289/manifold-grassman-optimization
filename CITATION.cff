@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: If you use this repository, please cite it using the metadata below.
-title: 'GrassRoute: Online Gradient Routing on the Grassmann Manifold'
+title: 'GrassRoute: Memory-Efficient Adaptive Optimization via Online Subspace Tracking'
 type: software
 authors:
 - given-names: Xinyuan

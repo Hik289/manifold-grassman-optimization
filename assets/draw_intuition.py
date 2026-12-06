@@ -163,23 +163,22 @@ def draw(preview=None):
         matrix(997,96,4,3,'#68b57c',r'$V_t$',r'$m\times r$',12)
         matrix(1119,96,4,3,'#229cff',r'$D_t^{\parallel}$',r'$m\times r$',12)
         inset(851,184,340,150,BLUE)
-        label(1021,202,r'$M_t=\beta_1 M_{t-1}+(1-\beta_1)Z_t$',30,width=322)
-        label(1021,238,r'$V_t=\beta_2 V_{t-1}+(1-\beta_2)Z_t^{\odot2}$',30,width=322)
-        label(1021,293,r'$D_t^{\parallel}=\dfrac{\widehat{M}_t}{\sqrt{\widehat{V}_t}+\epsilon_a}$',28,width=322)
+        label(1021,218,r'Adam moments from $Z_t$',23,DARKBLUE,width=322)
+        label(1021,284,r'$D_t^{\parallel}=\dfrac{\widehat{M}_t}{(\widehat{V}_t)^{\odot1/2}+\varepsilon_a}$',28,width=322)
 
         matrix(1265,100,3,4,'#229cff',r'$D_t^{\parallel}U_t^{\mathsf{T}}$',r'$m\times d$',16)
         matrix(1456,100,3,4,'#68b57c',r'$s_tG_t^{\perp}$',r'$m\times d$',16)
         label(1392,124,r'$+$',31)
         inset(1245,185,307,148,GREEN)
-        label(1398,221,r'$s_t=\mathrm{clip}\!\left(\dfrac{\Vert G_t\Vert_F}{\Vert G_t^{\perp}\Vert_F+\epsilon_r}\right)$',28,width=285)
-        label(1398,281,r'$W_{t+1}=W_t-\eta_{\parallel}D_t^{\parallel}U_t^{\mathsf{T}}$',30,width=283)
-        label(1398,315,r'$-\eta_{\perp}s_tG_t^{\perp}$',30,width=283)
+        label(1398,221,'Norm-matched residual',23,DARKGREEN,width=285)
+        label(1398,281,r'$W_{t+1}=W_t-\eta_tD_t^{\parallel}U_t^{\mathsf{T}}$',30,width=283)
+        label(1398,315,r'$-\eta_{\perp,t}s_tG_t^{\perp}$',30,width=283)
 
         matrix(1625,100,5,3,'#ac75dd',r'$W_{t+1}$',r'$m\times d$',19)
         matrix(1808,100,5,3,'#229cff',r'$U_{t+1}$',r'$d\times r$',19)
         inset(1608,244,285,88,PURPLE)
         label(1750,270,r'$U_{t+1}^{\mathsf{T}}U_{t+1}=I_r$',32,width=265)
-        label(1750,308,'Keep the aligned Adam statistics',21,DARKPURPLE,width=260)
+        label(1750,308,'Aligned Adam moments',21,DARKPURPLE,width=260)
 
         for start,end in [(400,420),(818,835),(1213,1230),(1573,1590)]:
             arrow([(start,158),(end,158)],BLUE,4,20)
@@ -191,29 +190,26 @@ def draw(preview=None):
 
         matrix(67,459,3,3,'#f7a345',r'$G_t^{\mathsf{T}}$',r'$d\times m$',18)
         matrix(204,459,3,3,'#68b57c',r'$Z_t$',r'$m\times r$',18)
-        matrix(342,459,3,3,'#68b57c',r'$A_t$',r'$d\times r$',18)
+        matrix(342,459,3,3,'#68b57c',r'$G_t^{\mathsf{T}}Z_t$',r'$d\times r$',18)
         label(163,486,r'$\times$',29);label(302,486,r'$=$',29)
         inset(55,547,372,94,GREEN)
-        label(241,594,r'$Q_t=\dfrac{(I-U_tU_t^{\mathsf{T}})G_t^{\mathsf{T}}Z_t}{\Vert G_t\Vert_F^2+\epsilon_c}$',32,width=347)
+        label(241,594,r'$Q_t=\dfrac{(I-P_t)G_t^{\mathsf{T}}Z_t}{\Vert G_t\Vert^2+\varepsilon_c}$',32,width=347)
         inset(55,652,372,42,GREEN)
         label(241,673,r'$U_t^{\mathsf{T}}Q_t=0$',30)
-        label(241,711,r'No $d\times d$ covariance matrix needed',21,DARKGREEN,width=380)
+        label(241,711,r'No $d\times d$ covariance',21,DARKGREEN,width=380)
 
-        # QR visual occupies the left half; the exact recursion sits on the right.
+        # QR is shown once on the left; the momentum recursion is on the right.
         matrix(545,474,5,3,'#229cff',r'$U_t$',r'$d\times r$',20)
         matrix(694,474,5,3,'#68b57c',r'$\rho H_t$',r'$d\times r$',20)
         matrix(843,474,5,3,'#229cff',r'$U_{t+1}$',r'$d\times r$',20)
         label(648,523,r'$+$',32)
         arrow([(779,523),(823,523)],'black',1.8,12)
         label(801,499,'QR',18)
-        label(724,646,'Update the basis during training',23,DARKGREEN,width=365)
-        label(724,680,'Keep the basis orthonormal',21,DARKBLUE,width=365)
+        label(724,663,'Track an orthonormal basis',23,DARKGREEN,width=365)
         inset(932,447,363,245,GREEN)
-        label(1113,475,r'$\Pi_U(A)=(I-UU^{\mathsf{T}})A$',32,width=340)
-        label(1113,523,r'$H_t=\Pi_{U_t}[\,\mu H_{t-1}$',32,width=337)
-        label(1113,560,r'$+(1-\mu)Q_t\,]$',32,width=337)
-        label(1113,610,r'$U_{t+1}=\mathrm{qf}(U_t+\rho H_t)$',32,width=339)
-        label(1113,662,r'$U_{t+1}^{\mathsf{T}}U_{t+1}=I_r$',30,width=337)
+        label(1113,489,r'$P_t=U_tU_t^{\mathsf{T}}$',32,width=340)
+        label(1113,557,r'$H_t=\mu_H(I-P_t)H_{t-1}$',32,width=337)
+        label(1113,602,r'$+(1-\mu_H)Q_t$',32,width=337)
 
         inset(1380,440,497,58,GREEN)
         label(1628,469,r'$R_t=\mathrm{Polar}(U_{t+1}^{\mathsf{T}}U_t)$',34,width=473)
@@ -223,7 +219,7 @@ def draw(preview=None):
         inset(1380,630,497,78,GREEN)
         label(1628,648,r'$M_t\leftarrow M_tR_t^{\mathsf{T}}$',32,width=471)
         label(1628,686,r'$V_t\leftarrow V_t(R_t^{\mathsf{T}})^{\odot2}$',32,width=471)
-        label(1628,719,'Diagonal covariance approximation',19,DARKGREEN,width=470)
+        label(1628,719,'Diagonal approximation',19,DARKGREEN,width=470)
 
         # The lower path tracks the basis from the same G and Z used above.
         arrow([(619,351),(619,367),(241,367),(241,383)],GREEN,4,19)
@@ -232,10 +228,10 @@ def draw(preview=None):
         arrow([(1751,383),(1751,339)],GREEN,4,20)
         # Exterior state loop, like the local reference (keeps panel interiors clear).
         arrow([(1917,350),(1926,350),(1926,748),(16,748),(16,260),(47,260)],PURPLE,3.8,19)
-        label(968,748,r'Next iteration: $(W_t,U_t)\leftarrow(W_{t+1},U_{t+1})$',25,PURPLE,bg=True,width=660)
+        label(968,748,'Next iteration',25,PURPLE,bg=True,width=660)
 
         legend=[(315,BLUE,'Basis / Adam update'),
-                (704,'#68b57c','Stored Adam statistics'),
+                (704,'#68b57c','Adam moments'),
                 (1014,'#f7a345','Gradient'),
                 (1203,'#ac75dd','Weights')]
         for x,c,s in legend:
