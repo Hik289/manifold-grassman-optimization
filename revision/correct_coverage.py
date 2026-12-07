@@ -13,7 +13,7 @@ for worker in launch['workers']:
     proc=Path(f'/proc/{pid}/cmdline')
     if not proc.exists():continue
     cmd=proc.read_bytes().replace(b'\x00',b' ').decode()
-    if '/codex_revision_20261101/revision/suite.py' not in cmd:
+    if '/revision/suite.py' not in cmd:
         raise RuntimeError(f'Refusing to signal unrelated PID {pid}')
     os.kill(pid,signal.SIGTERM)
     print('Stopped own worker',pid,flush=True)

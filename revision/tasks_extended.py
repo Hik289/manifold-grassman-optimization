@@ -1,7 +1,8 @@
-"""Representative models for every dataset/task named in proposal section 6.
+"""Models and data loaders for the extended task suite.
 
-No epoch truncation. Public data are cached on the original HPC, never replaced
-by synthetic samples. Manufactured PDEs and generated operator data are labelled.
+Public datasets are downloaded once and cached under ``GR_DATA_ROOT``.
+Manufactured-solution PDEs and generated operator data are marked as such in
+each task's metadata.
 """
 import hashlib
 import json
@@ -17,7 +18,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, TensorDataset, Subset
 
 ROOT = Path(os.environ.get('GR_DATA_ROOT', Path(__file__).resolve().parents[1] / 'data'))
-EXTRA = ROOT / 'codex_extension_20261101'
+EXTRA = ROOT / 'extended_tasks'
 DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 
