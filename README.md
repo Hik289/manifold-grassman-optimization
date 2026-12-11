@@ -89,11 +89,11 @@ The analysis covers the algorithm as implemented and gives every constant explic
 | Result | Guarantee |
 | :-- | :-- |
 | **Routing landscape** | No spurious minima: every critical point other than the leading eigenspace is a strict saddle. Within a largest principal angle $R_0<\pi/2$, the Polyak–Łojasiewicz inequality $\lVert\mathrm{grad}\,\Phi_C(U)\rVert^2\ge2\Delta\cos^2R_0\,h_C(U)$ holds. |
-| **QR retraction** | $\Phi_C$ is smooth under the QR retraction with the constant $\lambda_1-\lambda_d\le1$, which is free of $d$ and $r$ and cannot be improved. For $\lVert\xi\rVert\le1/4$, QR stays within $\tfrac13\lVert\xi\rVert^3$ of the exponential map. |
-| **Online tracking** | With sampling noise $\sigma$, momentum lag $B$, covariance drift $v$ per step, an eigengap of at least $\Delta_0$, a spread $\Lambda\le1$ and $\mu=\Delta_0\cos^2R_0$, a small enough step $\rho$ gives $\limsup_{t}\mathbb{E}h_t\le\frac{4\Lambda\rho\sigma^2}{\mu}+\frac{4B^2}{\mu}+\frac{v^2}{\rho^2\mu^2\Delta_0}$, one term per error source. The best step gives a floor of order $\sigma^{4/3}v^{2/3}$. |
+| **QR retraction** | $\Phi_C$ is smooth under the QR retraction with the constant $\lambda_1-\lambda_d\le1$, which is free of $d$ and $r$ and cannot be improved. For $\lVert\xi\rVert\le1/4$, QR stays within $\lVert\xi\rVert^3/3$ of the exponential map. |
+| **Online tracking** | With sampling noise $\sigma$, momentum lag $B$, covariance drift $v$ per step, an eigengap of at least $\Delta_0$, a spread $\Lambda\le1$ and $\mu=\Delta_0\cos^2R_0$, a small enough step $\rho$ gives $\limsup_{t}\mathbb{E}h_t\le4\Lambda\rho\sigma^2/\mu+4B^2/\mu+v^2/(\rho^2\mu^2\Delta_0)$, one term per error source (noise, lag and drift). The best step gives a floor of order $\sigma^{4/3}v^{2/3}$. |
 | **Spectral-gap collapse** | Under spherically symmetric gradient noise, $\Delta_t\le2\lVert\nabla f(W_t)\rVert^2/\varepsilon_c$. A uniform eigengap and convergence to a stationary point therefore exclude each other, so the tracking bound describes a finite horizon and convergence is proved without an eigengap. |
-| **Convergence** | The implemented recursion, with moment transport, bias correction and the norm-matched residual, satisfies $\frac1T\sum_{t=1}^{T}\mathbb{E}\lVert\nabla f(W_t)\rVert^2=O(T^{-1/2}+\varepsilon_r^2)$, the rate of nonconvex SGD, without an eigengap or an accurate subspace. A projection-only update loses the tail of the gradient covariance beyond its top $r$ eigenvalues at every step, and the residual branch removes this floor. |
-| **Generalization** | The stability of the whole optimizer state $(W_t,U_t,M_t,V_t^{\odot1/2},H_t)$ bounds the generalization gap. In a PAC-Bayes bound with anisotropic Gaussian posteriors, the learned subspace costs exactly $\frac{m(\kappa-1)^2}{2\kappa}\lVert\sin\Theta(P_T,P_0)\rVert_F^2$, a multiple of its squared chordal distance to the prior subspace. |
+| **Convergence** | The implemented recursion, with moment transport, bias correction and the norm-matched residual, satisfies $T^{-1}\sum_{t=1}^{T}\mathbb{E}\lVert\nabla f(W_t)\rVert^2=O(T^{-1/2}+\varepsilon_r^2)$, the rate of nonconvex SGD, without an eigengap or an accurate subspace. A projection-only update loses the tail of the gradient covariance beyond its top $r$ eigenvalues at every step, and the residual branch removes this floor. |
+| **Generalization** | The stability of the whole optimizer state $(W_t,U_t,M_t,V_t^{\odot1/2},H_t)$ bounds the generalization gap. In a PAC-Bayes bound with anisotropic Gaussian posteriors, the learned subspace costs exactly $m(\kappa-1)^2/(2\kappa)\cdot\lVert\sin\Theta(P_T,P_0)\rVert_F^2$, a multiple of its squared chordal distance to the prior subspace. |
 
 <p align="center">
   <img src="assets/geometry_checks.png" width="62%" alt="Left: projector distance between the QR retraction and the exponential map against the tangent norm, below the cubic bound. Right: squared Riemannian gradient, PL bound and Hessian against the principal angle.">
@@ -162,12 +162,6 @@ Each variant changes one component. A fixed basis stores exactly as much state a
 <p align="center"><sub><b>Accuracy and memory on Planetoid</b> (GraphSAGE). (a) Test-accuracy change and (b) persistent optimizer state of SubTrack++ and GrassRoute, both relative to AdamW.</sub></p>
 
 **Burgers PINN.** Physics-informed networks fit PDE residuals whose gradient structure changes as the solution forms, and their noise comes from collocation points that are resampled at every step. The smoothed loss of GrassRoute is below that of AdamW for 88% of the run and at every epoch after the 805th. GrassRoute ends with the lowest training loss, 4.6 times below AdamW and 1.5 times below periodic SVD, while storing 84% less optimizer state than AdamW. These runs use an earlier implementation with a different second-moment transport ([details](#burgers-pinn)).
-
-| Method | Best training loss (×10⁻³) | Final loss relative to GrassRoute |
-| :-- | :-: | :-: |
-| AdamW | 11 | 4.6× |
-| Periodic SVD | 3.3 | 1.5× |
-| **GrassRoute** | **2.0** | **1×** |
 
 <p align="center">
   <img src="assets/burgers_pinn.png" width="58%" alt="Training objective of a Burgers PINN over 2000 epochs for AdamW, periodic SVD and GrassRoute on a log scale.">
@@ -284,7 +278,7 @@ PyTorch Geometric downloads the Planetoid graphs into `data/` (set `GR_DATA_ROOT
 
 ### Burgers PINN
 
-The Burgers figure is drawn from three stored runs in `hpc_archive/experiments/runs/` (`B2` AdamW, `B4` periodic SVD, `B5` GrassRoute). They come from an earlier implementation whose second-moment transport rotates amplitudes, $V\leftarrow(V^{\odot1/2}R^\top)^{\odot2}$, and the optimizer keeps this transport as `reset_mode="procrustes"`. The same three optimizers can be trained again with the current code and the stored settings, in about a minute each:
+The Burgers figure is drawn from three stored runs in `hpc_archive/experiments/runs/` (`B2` AdamW, `B4` periodic SVD, `B5` GrassRoute). They come from an earlier implementation whose second-moment transport rotates amplitudes, $V\leftarrow(V^{\odot1/2}R^\top)^{\odot2}$, and the optimizer keeps this transport as `reset_mode="procrustes"`. The same three optimizers can be trained again with the current code and the stored settings, in one to two minutes each on a laptop CPU:
 
 ```bash
 for b in B2 B4 B5; do  # AdamW, periodic SVD, GrassRoute
@@ -293,7 +287,7 @@ for b in B2 B4 B5; do  # AdamW, periodic SVD, GrassRoute
 done
 ```
 
-The new curves do not retrace the stored ones step by step, because the earlier implementation differs in details and the loss spikes amplify small numerical differences. In our CPU rerun, GrassRoute again ends with the lowest training loss of the three.
+The new curves do not retrace the stored ones step by step, because the earlier implementation differs in details and the loss spikes amplify small numerical differences, so the final ordering of the three methods can also differ from the stored runs.
 
 <details>
 <summary><b>Other experiments in this repository</b></summary>
