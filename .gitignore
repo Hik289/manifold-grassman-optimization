@@ -47,3 +47,9 @@ revision/strength_results/tracking_extended/
 revision/third_party/
 hpc_archive/experiments/runs/_batch_*
 revision/figures/
+
+# Written by the quick checks and the tracking experiments of the README
+experiments/test_results.json
+revision/mechanism_results.json
+revision/strength_results/tracking*_protocol.json
+revision/strength_results/tracking*_summary.json

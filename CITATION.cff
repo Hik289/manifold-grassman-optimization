@@ -6,3 +6,18 @@ authors:
 - given-names: Xinyuan
   family-names: Song
 repository-code: https://github.com/Hik289/manifold-grassman-optimization
+license: MIT
+abstract: >-
+  GrassRoute is a memory-efficient adaptive optimizer that keeps Adam's
+  moments in a low-rank gradient subspace and follows that subspace online on
+  the Grassmann manifold. A momentum Riemannian step with a QR retraction
+  tracks the leading eigenspace of the normalized gradient covariance, a
+  Procrustes rotation carries Adam's moments across basis changes, and the
+  residual gradient takes a stateless norm-matched step, so every weight is
+  updated in all directions and no SVD is computed.
+keywords:
+- memory-efficient optimization
+- Grassmann manifold
+- subspace tracking
+- adaptive optimizers
+- low-rank gradients
