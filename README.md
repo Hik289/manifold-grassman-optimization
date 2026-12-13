@@ -112,9 +112,9 @@ where $\mu=\Delta_0\cos^2R_0$ for an eigengap of at least $\Delta_0$, and $\Lamb
 
 | Benchmark | GrassRoute |
 | :-- | :-- |
-| Tracking a drifting gradient subspace | **2.4–4.7×** lower tracking error than the best periodic-SVD schedule, without any SVD |
-| Node classification on Planetoid | **+1.0 to +1.8** accuracy points over AdamW with **7–9%** of its optimizer state |
-| Burgers physics-informed network | **4.6×** lower final training loss than AdamW with **84%** less optimizer state |
+| Subspace tracking | **2.4–4.7×** lower tracking error than the best periodic-SVD schedule, with no SVD |
+| Node classification | **+1.0 to +1.8** accuracy points over AdamW with **7–9%** of its optimizer state |
+| Burgers PINN | **4.6×** lower final training loss than AdamW with **84%** less optimizer state |
 
 ### Subspace tracking
 
@@ -185,17 +185,17 @@ python -m pip install -r requirements.txt   # PyTorch and NumPy
 Two quick checks run on a CPU in a few seconds and need no data:
 
 ```bash
-python examples/optimizer_step.py            # one GrassRoute step on a linear layer
-python experiments/test_numerics.py          # eight numerical checks of routing and tracking
+python examples/optimizer_step.py    # one GrassRoute step on a linear layer
+python experiments/test_numerics.py  # eight numerical checks of routing and tracking
 ```
 
 ### Using GrassRoute in your model
 
-The optimizer is a single file, [`experiments/grassroute.py`](experiments/grassroute.py), that depends only on PyTorch. Route the weight matrices and let the other parameters use AdamW:
+The optimizer is a single file, [`experiments/grassroute.py`](experiments/grassroute.py), that depends only on PyTorch and can be copied into any project. Route the weight matrices and let the other parameters use AdamW:
 
 ```python
 import torch
-from experiments.grassroute import GrassRoute  # run from the repository root, or copy the file
+from experiments.grassroute import GrassRoute  # run from the repository root
 
 model = torch.nn.Sequential(
     torch.nn.Linear(784, 512), torch.nn.ReLU(),
@@ -226,16 +226,18 @@ In the paper's experiments, a weight matrix is routed when it has at least 4 row
 | Argument | Meaning | Default | Paper |
 | :-- | :-- | :-: | :-: |
 | `rank` | dimension $r$ of the routed subspace | 16 | 8 |
-| `lr` | Adam step $\eta$ on the routed coordinates | 1e-3 | validated in {0.001, 0.003, 0.01} |
+| `lr` | Adam step $\eta$ on the routed coordinates | 1e-3 | {0.001, 0.003, 0.01} |
 | `lr_perp` | residual step $\eta_\perp$ | `lr` | `lr` |
-| `grassmann_lr` | tracking step $\rho$ | 1e-3 | 3, validated in {0.3, 1, 3} |
+| `grassmann_lr` | tracking step $\rho$ | 1e-3 | {0.3, 1, 3} |
 | `mu` | tracker momentum $\mu_H$ | 0.9 | 0.9 |
 | `beta1`, `beta2` | Adam decay rates $\beta_1$, $\beta_2$ | 0.9, 0.999 | same |
 | `eps_adam` | Adam offset $\varepsilon_a$ | 1e-8 | same |
 | `eps_res` | offsets $\varepsilon_r$ and $\varepsilon_c$ | 1e-12 | same |
 | `s_min`, `s_max` | clipping range of the residual gain $s_t$ | 0, 10 | same |
 | `reset_mode` | second-moment transport | `"procrustes"` | `"diagonal"` |
-| `fallback` | optimizer of the groups with `routed=False` | `"adamw"` | `"adamw"` |
+| `fallback` | optimizer for `routed=False` groups | `"adamw"` | `"adamw"` |
+
+<sub><b>Paper</b>: the setting of the experiments in the paper. The sets are validation grids, and validation selects a tracking step of 3 on all three citation graphs.</sub>
 
 With `reset_mode="diagonal"`, the second moment is carried as $V\leftarrow V(R^\top)^{\odot2}$, as in the paper. The default `"procrustes"` is the earlier amplitude rotation, kept so that stored runs remain reproducible.
 
@@ -319,7 +321,7 @@ The repository also keeps experiments that are not part of the paper. On these t
 experiments/grassroute.py   GrassRoute optimizer: one file that depends only on PyTorch
 experiments/baselines.py    fixed-basis, periodic-SVD and other baseline routers
 experiments/                earlier training script, task families and numerical tests
-revision/                   experiments of the paper, the six-task suite and stored results
+revision/                   paper experiments, the six-task suite and stored results
 hpc_archive/                stored Burgers PINN runs shown in the paper
 examples/                   one-step usage example
 scripts/                    installer that pins the official SubTrack++
