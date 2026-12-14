@@ -1,0 +1,13 @@
+-r requirements.txt
+torchvision
+torch-geometric
+ogb
+timm
+scipy
+scikit-learn
+pandas
+matplotlib
+pymupdf
+datasets
+h5py
+pyarrow
